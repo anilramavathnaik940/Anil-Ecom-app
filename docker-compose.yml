@@ -1,0 +1,32 @@
+version: "3.8"
+services:
+  client:
+    build: ./client
+    container_name: client_app
+    image: $anil179/mern-client:latest
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+  backend:
+    build: ./backend
+    container_name: backend_app
+    image: $anil179/mern-backend:latest
+    environment:
+      - MONGO_URI=mongodb+srv://ecom-app-practice:anil%401234@cluster0.kmgdxfa.mongodb.net/hello?retryWrites=true&w=majority&appName=Cluster0
+    ports:
+      - "5000:5000"
+    depends_on:
+      - mongo
+
+  mongo:
+    image: mongo:latest
+    container_name: mongo_db
+    volumes:
+      - mongo_data:/data/db
+    ports:
+      - "27017:27017"
+
+volumes:
+  mongo_data:

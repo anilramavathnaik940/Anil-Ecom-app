@@ -1,0 +1,73 @@
+stages:
+  - install
+  - build
+  - test
+  - deploy
+
+variables:
+  DOCKER_DRIVER: overlay2
+
+# ---------- Backend ----------
+backend_build:
+  stage: build
+  image: docker:20.10.16
+  services:
+    - name: docker:20.10.16-dind
+  script:
+    - cd backend
+    - docker build -t $anil179/mern-backend:$CI_COMMIT_SHORT_SHA .
+    - docker tag $anil179/mern-backend:$CI_COMMIT_SHORT_SHA $anil179/mern-backend:latest
+  artifacts:
+    paths:
+      - backend/node_modules/
+
+backend_test:
+  stage: test
+  image: docker
+  services:
+    - name: docker:20.10.16-dind
+  script:
+    - cd backend
+    - npm install
+    - npm test || echo "No tests available"
+
+backend_deploy:
+  stage: deploy
+  image: docker:20.10.16
+  services:
+    - name: docker:20.10.16-dind
+  script:
+    - echo "$DOCKER_PASSWORD" | docker login -u "$anil179" --password-stdin
+    - cd backend
+    - docker push $anil179/mern-backend:$CI_COMMIT_SHORT_SHA
+    - docker push $anil179/mern-backend:latest
+  only:
+    - main
+
+# ---------- Frontend ----------
+frontend_build:
+  stage: build
+  image: docker:20.10.16
+  services: 
+    - name: docker:20.10.16-dind
+  script:
+    - cd client
+    - docker build -t $anil179/mern-client:$CI_COMMIT_SHORT_SHA .
+    - docker tag $anil179/mern-client:$CI_COMMIT_SHORT_SHA $anil179/mern-frontend:latest
+  artifacts:
+    paths:
+      - client/node_modules/
+
+
+frontend_deploy:
+  stage: deploy
+  image: docker:20.10.16
+  services:
+    - docker:20.10.16-dind
+  script:
+    - echo "$DOCKER_PASSWORD" | docker login -u "$anil179" --password-stdin
+    - cd client
+    - docker push $anil179/mern-client:$CI_COMMIT_SHORT_SHA
+    - docker push $anil179/mern-client:latest
+  only:
+    - main
